@@ -13,6 +13,7 @@ td{padding:18px 12px;border-bottom:1px solid #222;font-size:28px;white-space:now
 td.n{white-space:normal;font-size:24px}
 td.r{text-align:right}
 .up{color:#3f6}
+.down{color:#f44}
 #s{padding:12px;color:#888;font-size:14px}
 </style>
 </head>
@@ -46,9 +47,8 @@ td.r{text-align:right}
         tr=t.insertRow(-1);
         cell(tr,s.name,"n");
         cell(tr,num(s.price),"r");
-        cell(tr,sign+num(Math.abs(s.change)),"r"+(up?" up":""));
-        cell(tr,sign+Math.abs(s.percent).toFixed(2)+"%","r"+(up?" up":""));
-      }
+        cell(tr,sign+num(Math.abs(s.change)),"r"+(up?" up":(s.change<0?" down":"")));
+        cell(tr,sign+Math.abs(s.percent).toFixed(2)+"%","r"+(up?" up":(s.change<0?" down":"")));
       status("更新 "+d.updated);
     };
     x.onerror=function(){status("通信できません");};
@@ -56,6 +56,19 @@ td.r{text-align:right}
   }
   load();
   setInterval(load,300000);
+})();
+</script>
+<div id="c" style="padding:12px;font-size:48px;text-align:right"></div>
+<script>
+(function(){
+  function two(n){return (n<10?"0":"")+n;}
+  function tick(){
+    var d=new Date();
+    document.getElementById("c").textContent=
+      (d.getMonth()+1)+"/"+d.getDate()+" "+two(d.getHours())+":"+two(d.getMinutes());
+  }
+  tick();
+  setInterval(tick,1000);
 })();
 </script>
 </body>
