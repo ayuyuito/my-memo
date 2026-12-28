@@ -49,6 +49,7 @@ td.r{text-align:right}
         cell(tr,num(s.price),"r");
         cell(tr,sign+num(Math.abs(s.change)),"r"+(up?" up":(s.change<0?" down":"")));
         cell(tr,sign+Math.abs(s.percent).toFixed(2)+"%","r"+(up?" up":(s.change<0?" down":"")));
+        }
       status("更新 "+d.updated);
     };
     x.onerror=function(){status("通信できません");};
