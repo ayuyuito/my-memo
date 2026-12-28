@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>時計と株価</title>
+<style>
+:root{--bg:#e9eef3;--ink:#14283d;--sub:#526a82;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1d2c;--ink:#eef4fa;--sub:#9db2c7;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif}
+main{max-width:720px;margin:auto;padding:32px 16px}
+header{text-align:center;margin-bottom:24px}
+#date{font-size:1.3rem;color:var(--sub)}
+#time{font-size:clamp(3.5rem,17vw,8rem);font-weight:200;font-variant-numeric:tabular-nums;line-height:1.2}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div id="date"></div>
+  <div id="time"></div>
+</header>
+
+<div class="tradingview-widget-container">
+  <div class="tradingview-widget-container__widget"></div>
+  <script src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js" async>
+  {
+    "width": "100%",
+    "height": 450,
+    "locale": "ja",
+    "isTransparent": true,
+    "colorTheme": "light",
+    "symbolsGroups": [{
+      "name": "マーケット",
+      "symbols": [
+        {"name": "OANDA:XAUUSD", "displayName": "金（ドル／オンス）"},
+        {"name": "FX_IDC:USDJPY", "displayName": "ドル円"},
+        {"name": "FOREXCOM:NSXUSD", "displayName": "NASDAQ 100（CFD参考値）"},
+        {"name": "OANDA:WTICOUSD", "displayName": "原油WTI（CFD参考値）"},
+        {"name": "FOREXCOM:SPXUSD", "displayName": "S&P 500（CFD参考値）"}
+      ]
+    }]
+  }
+  </script>
+</div>
+
+<h2 style="font-size:1.1rem">S&amp;P 500の構成銘柄</h2>
+<div class="tradingview-widget-container">
+  <div class="tradingview-widget-container__widget"></div>
+  <script src="https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js" async>
+  {"dataSource":"SPX500","blockSize":"market_cap_basic","blockColor":"change","grouping":"sector","locale":"ja","colorTheme":"light","hasTopBar":false,"isZoomEnabled":true,"hasSymbolTooltip":true,"width":"100%","height":500}
+  </script>
+</div>
+</main>
+<script>
+// ダークモードに合わせて株価欄の色を変える
+if (matchMedia('(prefers-color-scheme: dark)').matches) {
+  document.querySelectorAll('.tradingview-widget-container script').forEach(el => {
+    el.textContent = el.textContent.replace('"light"', '"dark"');
+  });
+}
+function tick(){
+  const now = new Date();
+  document.getElementById('date').textContent =
+    now.toLocaleDateString('ja-JP', {year:'numeric', month:'long', day:'numeric', weekday:'long'});
+  document.getElementById('time').textContent =
+    now.toLocaleTimeString('ja-JP', {hour12:false});
+}
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
