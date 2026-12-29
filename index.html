@@ -6,14 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>株価</title>
-<script>
-window.onerror=function(m,u,l){
-  var d=document.createElement("div");
-  d.setAttribute("style","position:fixed;left:0;bottom:0;right:0;z-index:9;background:#f44;color:#fff;padding:8px");
-  d.textContent="エラー: "+m+"（"+l+"行目）";
-  document.documentElement.appendChild(d);
-};
-</script>
 <style>
 html,body{margin:0;padding:0;overflow:hidden;background:#000;color:#fff;font-family:"Helvetica Neue",Helvetica,sans-serif}
 #g{position:fixed;top:0;left:0;right:0;bottom:0}
@@ -26,9 +18,10 @@ canvas{display:block}
 .up{color:#3f6}
 .down{color:#f44}
 #info{left:0;top:0;text-align:center}
-#c{font-size:46px;padding-top:8px}
-#day,#we{font-size:24px;padding-top:6px}
-#s{font-size:13px;color:#888;padding-top:8px}
+#c{font-size:42px;padding-top:4px}
+#day{font-size:20px}
+#w0,#w1{font-size:22px;padding-top:4px}
+#s{font-size:12px;color:#888;padding-top:4px}
 </style>
 </head>
 <body>
@@ -36,13 +29,20 @@ canvas{display:block}
   <div class="box" id="info">
     <div id="c"></div>
     <div id="day"></div>
-    <div id="we">天気取得中</div>
+    <div id="w0">鶴岡 取得中</div>
+    <div id="w1">尾花沢 取得中</div>
     <div id="s">読み込み中</div>
   </div>
 </div>
 <script>
+window.onerror=function(m,u,l){
+  document.getElementById("s").textContent="エラー: "+m+"（"+l+"行目）";
+};
+</script>
+<script>
 (function(){
-  var w=["日","月","火","水","木","金","土"],last=null,pos=null;
+  var w=["日","月","火","水","木","金","土"],last=null;
+  var cities=[["鶴岡",38.73,139.83],["尾花沢",38.60,140.41]];
   function el(id){return document.getElementById(id);}
   function two(n){return (n<10?"0":"")+n;}
   function tick(){
@@ -63,7 +63,7 @@ canvas{display:block}
     return e;
   }
   function draw(box,a,color){
-    if(!a||a.length<2){return;}
+    if(!a||a.length<2||!a[0].length){return;}
     var c=document.createElement("canvas");
     c.width=box.clientWidth;
     c.height=box.clientHeight;
@@ -99,7 +99,7 @@ canvas{display:block}
   }
   function show(){
     if(!last){return;}
-    var grid=el("g"),old=grid.querySelectorAll(".stock"),i,s,box,title,line,cls,sign,end,d;
+    var grid=el("g"),old=grid.querySelectorAll(".stock"),i,s,box,title,line,cls,sign,d;
     for(i=0;i<old.length;i++){grid.removeChild(old[i]);}
     for(i=0;i<last.stocks.length;i++){
       s=last.stocks[i];
@@ -109,11 +109,65 @@ canvas{display:block}
       box.style.left=((i+1)%2*50)+"%";
       box.style.top=(Math.floor((i+1)/2)*33.33)+"%";
       title=s.name;
-      if(s.chart&&s.chart.length){
-        end=s.chart[s.chart.length-1][0];
-        d=new Date(end*1000);
+      if(s.chart&&s.chart.length&&s.chart[0].length){
+        d=new Date(s.chart[s.chart.length-1][0]*1000);
         title+="　最終 "+(d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+two(d.getMinutes());
       }
       add(box,"div","name",title);
       line=add(box,"div","price",num(s.price));
-      add(line
+      add(line,"span",cls,sign+num(Math.abs(s.change)));
+      add(line,"span",cls,sign+Math.abs(s.percent).toFixed(2)+"%");
+      draw(add(box,"div","chart",""),s.chart,cls==="up"?"#3f6":(cls==="down"?"#f44":"#fff"));
+    }
+    el("s").textContent="株価更新 "+last.updated;
+  }
+  function getJSON(url,ok,ng){
+    var x=new XMLHttpRequest();
+    x.open("GET",url,true);
+    x.timeout=20000;
+    x.onload=function(){
+      if(x.status!==200){ng();return;}
+      ok(JSON.parse(x.responseText));
+    };
+    x.onerror=ng;
+    x.ontimeout=ng;
+    x.send();
+  }
+  function load(){
+    getJSON("stocks.json?"+new Date().getTime(),
+      function(d){last=d;show();},
+      function(){el("s").textContent="株価を取得できません";});
+  }
+  function sky(n){
+    if(n===0){return "☀️ 晴れ";}
+    if(n<=2){return "🌤 晴れ時々曇り";}
+    if(n===3){return "☁️ 曇り";}
+    if(n<=48){return "🌫 霧";}
+    if(n<=67){return "☔️ 雨";}
+    if(n<=77){return "⛄️ 雪";}
+    if(n<=82){return "☔️ にわか雨";}
+    if(n<=86){return "⛄️ にわか雪";}
+    return "⚡️ 雷雨";
+  }
+  function weather(i){
+    var city=cities[i];
+    getJSON("https://api.open-meteo.com/v1/forecast?current_weather=true&latitude="+
+      city[1]+"&longitude="+city[2],
+      function(d){
+        var c=d.current_weather;
+        el("w"+i).textContent=city[0]+" "+sky(c.weathercode)+" "+Math.round(c.temperature)+"℃";
+      },
+      function(){el("w"+i).textContent=city[0]+" 天気を取得できません";});
+  }
+  function allWeather(){weather(0);weather(1);}
+  window.onresize=show;
+  tick();
+  setInterval(tick,1000);
+  load();
+  setInterval(load,300000);
+  allWeather();
+  setInterval(allWeather,600000);
+})();
+</script>
+</body>
+</html>
