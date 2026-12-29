@@ -18,12 +18,13 @@ for code, name in STOCKS:
         data = json.load(res)["chart"]["result"][0]
     meta = data["meta"]
     closes = data["indicators"]["quote"][0].get("close", [])
+    times = data.get("timestamp", [])
     price = meta["regularMarketPrice"]
     prev = meta["chartPreviousClose"]
     result.append({"name": name, "price": round(price, 2),
                    "change": round(price - prev, 2),
                    "percent": round((price - prev) / prev * 100, 2),
-                   "chart": [[t, round(v, 2)] for t, v in zip(data.get("timestamp", []), closes) if v is not None]})
+                   "chart": [[t, round(v, 2)] for t, v in zip(times, closes) if v is not None]})
 
 now = datetime.now(timezone(timedelta(hours=9))).strftime("%m/%d %H:%M")
 with open("stocks.json", "w", encoding="utf-8") as f:
