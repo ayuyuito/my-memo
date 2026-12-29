@@ -23,7 +23,7 @@ for code, name in STOCKS:
     result.append({"name": name, "price": round(price, 2),
                    "change": round(price - prev, 2),
                    "percent": round((price - prev) / prev * 100, 2),
-                   "chart": [round(v, 2) for v in closes if v is not None]})
+                   "chart": [[t, round(v, 2)] for t, v in zip(data.get("timestamp", []), closes) if v is not None]})
 
 now = datetime.now(timezone(timedelta(hours=9))).strftime("%m/%d %H:%M")
 with open("stocks.json", "w", encoding="utf-8") as f:
