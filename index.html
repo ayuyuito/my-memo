@@ -6,6 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>株価</title>
+<script>
+window.onerror=function(m,u,l){
+  var d=document.createElement("div");
+  d.setAttribute("style","position:fixed;left:0;bottom:0;right:0;z-index:9;background:#f44;color:#fff;padding:8px");
+  d.textContent="エラー: "+m+"（"+l+"行目）";
+  document.documentElement.appendChild(d);
+};
+</script>
 <style>
 html,body{margin:0;padding:0;overflow:hidden;background:#000;color:#fff;font-family:"Helvetica Neue",Helvetica,sans-serif}
 #g{position:fixed;top:0;left:0;right:0;bottom:0}
