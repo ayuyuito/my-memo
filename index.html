@@ -51,18 +51,24 @@ canvas{display:block}
     c.width=el("t").clientWidth-24;
     c.height=96;
     td.appendChild(c);
-    var g=c.getContext("2d"),i,x,y,d,label;
+    var g=c.getContext("2d"),i,x,y,d,label,h,first=true;
     var p=a.map(function(v){return v[1];});
     var min=Math.min.apply(null,p),max=Math.max.apply(null,p);
-    var t0=a[0][0],span=(a[a.length-1][0]-t0)||1;
+    var t0=a[0][0],end=a[a.length-1][0],span=(end-t0)||1;
     g.strokeStyle=color;
     g.lineWidth=2;
     g.beginPath();
     for(i=0;i<a.length;i++){
-    var end=a[a.length-1][0]*1000,first=true,h;
+      x=(a[i][0]-t0)*c.width/span;
+      y=max===min?30:57-(a[i][1]-min)*54/(max-min);
+      if(i){g.lineTo(x,y);}else{g.moveTo(x,y);}
+    }
+    g.stroke();
+    g.fillStyle="#888";
+    g.font="13px Helvetica";
     d=new Date(t0*1000);
     d.setHours(Math.floor(d.getHours()/3)*3,0,0,0);
-    for(;d.getTime()<=end;d.setHours(d.getHours()+3)){
+    for(;d.getTime()<=end*1000;d.setHours(d.getHours()+3)){
       if(d.getTime()<t0*1000){continue;}
       x=(d.getTime()/1000-t0)*(c.width-1)/span;
       h=d.getHours();
@@ -73,22 +79,9 @@ canvas{display:block}
       g.textAlign=x<40?"left":(x>c.width-40?"right":"center");
       g.fillText(label,x,78);
     }
-    d=new Date(end);
+    d=new Date(end*1000);
     g.textAlign="right";
     g.fillText("最終 "+(d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+two(d.getMinutes()),c.width,94);
-    }
-    g.stroke();
-    g.fillStyle="#888";
-    g.font="13px Helvetica";
-    for(i=0;i<5;i++){
-      x=i*(c.width-1)/4;
-      g.fillRect(x,60,1,5);
-      d=new Date((t0+span*i/4)*1000);
-      label=d.getHours()+":"+two(d.getMinutes());
-      if(i===0||i===4){label=(d.getMonth()+1)+"/"+d.getDate()+" "+label;}
-      g.textAlign=i===0?"left":(i===4?"right":"center");
-      g.fillText(label,x,78);
-    }
   }
   function show(d){
     var t=el("t"),i,s,tr,td,cls,sign;
