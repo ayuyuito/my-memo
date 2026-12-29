@@ -9,19 +9,31 @@
 <style>
 html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Helvetica Neue",Helvetica,sans-serif}
 table{width:100%;border-collapse:collapse}
-td{padding:18px 12px;border-bottom:1px solid #222;font-size:28px;white-space:nowrap}
+td{padding:10px 12px 2px;font-size:28px;white-space:nowrap}
 td.n{white-space:normal;font-size:24px}
 td.r{text-align:right}
+td.g{padding:0 12px 6px;border-bottom:1px solid #222}
+canvas{display:block}
 .up{color:#3f6}
 .down{color:#f44}
 #s{padding:12px;color:#888;font-size:14px}
+#c{padding:12px;font-size:48px;text-align:right}
 </style>
 </head>
 <body>
 <table id="t"></table>
 <div id="s">読み込み中</div>
+<div id="c"></div>
 <script>
 (function(){
+  var w=["日","月","火","水","木","金","土"];
+  function el(id){return document.getElementById(id);}
+  function two(n){return (n<10?"0":"")+n;}
+  function tick(){
+    var d=new Date();
+    el("c").textContent=(d.getMonth()+1)+"月"+d.getDate()+"日("+w[d.getDay()]+")　"+
+      two(d.getHours())+":"+two(d.getMinutes())+":"+two(d.getSeconds());
+  }
   function num(v){
     var p=(v%1===0?String(v):v.toFixed(2)).split(".");
     p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");
@@ -31,49 +43,58 @@ td.r{text-align:right}
     var td=tr.insertCell(-1);
     td.textContent=text;
     td.className=cls;
+    return td;
   }
-  function status(m){document.getElementById("s").textContent=m;}
+  function draw(td,a,color){
+    if(!a||a.length<2){return;}
+    var c=document.createElement("canvas");
+    c.width=el("t").clientWidth-24;
+    c.height=60;
+    td.appendChild(c);
+    var g=c.getContext("2d"),min=Math.min.apply(null,a),max=Math.max.apply(null,a),i,x,y;
+    g.strokeStyle=color;
+    g.lineWidth=2;
+    g.beginPath();
+    for(i=0;i<a.length;i++){
+      x=i*c.width/(a.length-1);
+      y=max===min?30:57-(a[i]-min)*54/(max-min);
+      if(i){g.lineTo(x,y);}else{g.moveTo(x,y);}
+    }
+    g.stroke();
+  }
+  function show(d){
+    var t=el("t"),i,s,tr,td,cls,sign;
+    while(t.rows.length){t.deleteRow(0);}
+    for(i=0;i<d.stocks.length;i++){
+      s=d.stocks[i];
+      cls=s.change>0?" up":(s.change<0?" down":"");
+      sign=s.change>0?"+":(s.change<0?"-":"");
+      tr=t.insertRow(-1);
+      cell(tr,s.name,"n");
+      cell(tr,num(s.price),"r");
+      cell(tr,sign+num(Math.abs(s.change)),"r"+cls);
+      cell(tr,sign+Math.abs(s.percent).toFixed(2)+"%","r"+cls);
+      td=cell(t.insertRow(-1),"","g");
+      td.colSpan=4;
+      draw(td,s.chart,s.change>0?"#3f6":(s.change<0?"#f44":"#fff"));
+    }
+    el("s").textContent="更新 "+d.updated;
+  }
   function load(){
     var x=new XMLHttpRequest();
     x.open("GET","stocks.json?"+new Date().getTime(),true);
     x.onload=function(){
-      if(x.status!==200){status("データがまだありません");return;}
-      var d=JSON.parse(x.responseText),t=document.getElementById("t"),i,s,tr,up,sign;
-      while(t.rows.length){t.deleteRow(0);}
-      for(i=0;i<d.stocks.length;i++){
-        s=d.stocks[i];
-        up=s.change>0;
-        sign=up?"+":(s.change<0?"-":"");
-        tr=t.insertRow(-1);
-        cell(tr,s.name,"n");
-        cell(tr,num(s.price),"r");
-        cell(tr,sign+num(Math.abs(s.change)),"r"+(up?" up":(s.change<0?" down":"")));
-        cell(tr,sign+Math.abs(s.percent).toFixed(2)+"%","r"+(up?" up":(s.change<0?" down":"")));
-        }
-      status("更新 "+d.updated);
+      if(x.status!==200){el("s").textContent="データがまだありません";return;}
+      show(JSON.parse(x.responseText));
     };
-    x.onerror=function(){status("通信できません");};
+    x.onerror=function(){el("s").textContent="通信できません";};
     x.send();
-  }
-  load();
-  setInterval(load,300000);
-})();
-</script>
-<div id="c" style="padding:12px;font-size:48px;text-align:right"></div>
-<script>
-(function(){
-  var w=["日","月","火","水","木","金","土"];
-  function two(n){return (n<10?"0":"")+n;}
-  function tick(){
-    var d=new Date();
-    document.getElementById("c").textContent=
-      (d.getMonth()+1)+"月"+d.getDate()+"日("+w[d.getDay()]+")　"+
-      two(d.getHours())+":"+two(d.getMinutes())+":"+two(d.getSeconds());
   }
   tick();
   setInterval(tick,1000);
+  load();
+  setInterval(load,300000);
 })();
-</script>
 </script>
 </body>
 </html>
